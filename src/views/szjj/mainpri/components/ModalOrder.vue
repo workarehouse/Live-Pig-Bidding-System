@@ -4,7 +4,7 @@
         @register="register"
         title="订单信息"
         @visible-change="handleVisibleChange"
-        :width="1000"
+        :width="1360"
         :height="500"
         cancelText="关闭"
         :centered="false"
@@ -37,6 +37,7 @@ import { Description, DescItem, useDescription } from '/@/components/Description
 import { getallotinfo, saveAllotInfo } from '../SzjjBusiMain.api'
 import { BasicTable, useTable, BasicColumn } from '/@/components/Table'
 import { Console } from 'console'
+import { useAllotMsgCheck } from '../../main/components/useAllotMsgCheck'
 
 const saveflg = ref(true)
 // Emits声明
@@ -135,8 +136,8 @@ const ordTableSchema: BasicColumn[] = [
         align: 'right'
     },
     {
-        title: '分配头数',
-        width: 100,
+        title: '分配头数(自动分配)',
+        width: 190,
         dataIndex: 'pigcnt',
         align: 'center',
         editRule: true,
@@ -147,9 +148,9 @@ const ordTableSchema: BasicColumn[] = [
     },
     {
         title: '分配说明',
-        width: 200,
+        width: 340,
         dataIndex: 'msg',
-        editComponentProps: { placeholder: '分配说明' },
+        editComponentProps: { placeholder: '已自动分配, 修改需填写分配说明' },
         align: 'center',
         edit: saveflg,
         editable: saveflg
@@ -180,6 +181,7 @@ export default defineComponent({
         const mainData = ref({})
         const bidData = ref({})
         const ordTableData = ref([])
+        const allotCheck = useAllotMsgCheck()
 
         const [registerOrdTable] = useTable({
             title: '订单分配',
@@ -203,6 +205,7 @@ export default defineComponent({
             ordTableData.value = resp_data.dtlst
             formData.auctid = data.record.id
             formData.dts = resp_data.dtlst
+            allotCheck.init(resp_data.dtlst)
             saveflg.value = resp_data.state != 'Y'
 
             if (resp_data.bestBid) {
@@ -231,6 +234,9 @@ export default defineComponent({
         async function saveData() {
             console.log('*********************************')
             console.log('-----formData----' + JSON.stringify(formData))
+
+            // 自动分配的头数被修改过的行，必须填写分配说明
+            if (!allotCheck.validate(formData.dts)) return
 
             const resp_data = await saveAllotInfo(formData, null)
 
@@ -261,6 +267,9 @@ export default defineComponent({
             }
 
             if (column.dataIndex === 'pigcnt') {
+                const key = allotCheck.getRowKey(record)
+                allotCheck.remindOnChange(formData.dts.find((row) => allotCheck.getRowKey(row) === key))
+
                 console.log('-------record----' + JSON.stringify(record))
                 const {
                     editValueRefs: { amt, pigcnt }

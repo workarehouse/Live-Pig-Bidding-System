@@ -4,7 +4,7 @@
         @register="register"
         title="订单信息"
         @visible-change="handleVisibleChange"
-        :width="1000"
+        :width="1360"
         :height="500"
         cancelText="关闭"
         :centered="false"
@@ -61,6 +61,7 @@ import { BasicTable, useTable, BasicColumn } from '/@/components/Table'
 import { Console } from 'console'
 import { mapTableTotalSummary } from '/@/utils/common/compUtils'
 import { Statistic } from 'ant-design-vue'
+import { useAllotMsgCheck } from './useAllotMsgCheck'
 
 const saveflg = ref(true)
 // Emits声明
@@ -159,8 +160,8 @@ const ordTableSchema: BasicColumn[] = [
         align: 'right'
     },
     {
-        title: '分配头数',
-        width: 150,
+        title: '分配头数(自动分配)',
+        width: 190,
         dataIndex: 'pigcnt',
         align: 'center',
         editRule: true,
@@ -171,9 +172,9 @@ const ordTableSchema: BasicColumn[] = [
     },
     {
         title: '分配说明',
-        width: 200,
+        width: 340,
         dataIndex: 'msg',
-        editComponentProps: { placeholder: '分配说明' },
+        editComponentProps: { placeholder: '已自动分配, 修改需填写分配说明' },
         align: 'center',
         edit: saveflg,
         editable: saveflg
@@ -203,6 +204,7 @@ export default defineComponent({
         let formData = ref({ auctid: 0, dts: [] })
         const mainData = ref({})
         const bidData = ref({})
+        const allotCheck = useAllotMsgCheck()
 
         const [registerOrdTable, { updateTableDataRecord, setTableData }] = useTable({
             title: '订单分配',
@@ -226,6 +228,7 @@ export default defineComponent({
             mainData.value = resp_data
             formData.value.auctid = data.record.id
             formData.value.dts = resp_data.dtlst
+            allotCheck.init(resp_data.dtlst)
             saveflg.value = resp_data.state != 'Y'
 
             if (resp_data.bestBid) {
@@ -243,6 +246,9 @@ export default defineComponent({
         async function saveData() {
             console.log('*********************************')
             console.log(1, formData.value)
+
+            // 自动分配的头数被修改过的行，必须填写分配说明
+            if (!allotCheck.validate(formData.value.dts)) return
 
             const resp_data = await saveAllotInfo(formData.value, null)
 
@@ -264,6 +270,8 @@ export default defineComponent({
                     formData.value.dts[index] = newCol
                 }
             })
+
+            column.dataIndex == 'pigcnt' && allotCheck.remindOnChange(newCol)
         }
 
         // 计算总金额
