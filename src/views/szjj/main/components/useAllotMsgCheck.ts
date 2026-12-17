@@ -1,15 +1,13 @@
 import { useMessage } from '/@/hooks/web/useMessage'
 
 /**
- * 订单分配：自动分配的头数被手动修改时，必须填写分配说明
- * - init：加载分配数据时记录后端带回的原始头数
+ * 订单分配：手动分配头数(pigcnt) 与 自动分配头数(syspigcnt) 不一致时，必须填写分配说明
+ * - init：加载分配数据时重置提醒状态
  * - remindOnChange：修改头数时提醒一次
  * - validate：提交前逐行检查，不通过返回 false
  */
 export function useAllotMsgCheck() {
     const { createMessage } = useMessage()
-    // 后端带回的原始分配头数（只记录有值的行）
-    const origPigcntMap = new Map<any, number>()
     // 已提醒过的行，避免输入时每次按键都弹提示
     const remindedRows = new Set<any>()
 
@@ -17,18 +15,14 @@ export function useAllotMsgCheck() {
     const normCnt = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
     const hasMsg = (row) => !!String(row.msg ?? '').trim()
 
+    // 手动分配头数与自动分配头数不一致（任一方为空、另一方有值也算不一致）
     function isPigcntChanged(row) {
-        const key = getRowKey(row)
-        return origPigcntMap.has(key) && normCnt(row.pigcnt) !== origPigcntMap.get(key)
+        return normCnt(row.pigcnt) !== normCnt(row.syspigcnt)
     }
 
-    function init(rows: any[] = []) {
-        origPigcntMap.clear()
+    // 加载分配数据时重置提醒状态（手动分配头数直接用后端返回的 pigcnt，不做改动）
+    function init() {
         remindedRows.clear()
-        rows.forEach((row) => {
-            const cnt = normCnt(row.pigcnt)
-            cnt !== null && origPigcntMap.set(getRowKey(row), cnt)
-        })
     }
 
     function remindOnChange(row) {
@@ -36,7 +30,7 @@ export function useAllotMsgCheck() {
         const key = getRowKey(row)
         if (remindedRows.has(key)) return
         remindedRows.add(key)
-        createMessage.warning(`${row.bidusrnam ?? ''} 的分配头数已修改，请填写分配说明`)
+        createMessage.warning(`${row.bidusrnam ?? ''} 的分配头数与自动分配不一致，请填写分配说明`)
     }
 
     function validate(rows: any[] = []) {

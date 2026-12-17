@@ -136,7 +136,13 @@ const ordTableSchema: BasicColumn[] = [
         align: 'right'
     },
     {
-        title: '分配头数(自动分配)',
+        title: '自动分配头数',
+        width: 110,
+        dataIndex: 'syspigcnt',
+        align: 'center'
+    },
+    {
+        title: '手动分配头数',
         width: 190,
         dataIndex: 'pigcnt',
         align: 'center',
@@ -202,10 +208,10 @@ export default defineComponent({
             const resp_data = await getallotinfo({ id: data.record.id }, null)
             console.log(JSON.stringify(resp_data))
             mainData.value = resp_data
+            allotCheck.init()
             ordTableData.value = resp_data.dtlst
             formData.auctid = data.record.id
             formData.dts = resp_data.dtlst
-            allotCheck.init(resp_data.dtlst)
             saveflg.value = resp_data.state != 'Y'
 
             if (resp_data.bestBid) {
