@@ -278,8 +278,8 @@ export default defineComponent({
                 const key = allotCheck.getRowKey(record)
                 const row = formData.dts.find((row) => allotCheck.getRowKey(row) === key)
                 if (row) {
-                    // 头数改回自动分配值时，分配说明恢复原值；同步到表格行，使分配说明列切换可编辑/只读
-                    row.msg = allotCheck.restoreMsgIfAuto(row)
+                    // 修改头数后清空分配说明让用户填写，改回原头数时恢复；同步到表格行，使分配说明列切换可编辑/只读
+                    row.msg = allotCheck.resolveMsg(row)
                     updateTableDataRecord(record.key, { pigcnt: row.pigcnt, msg: row.msg })
                 }
                 allotCheck.remindOnChange(row)

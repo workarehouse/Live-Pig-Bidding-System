@@ -25,8 +25,8 @@ export function renderAllotMsgCell(column: BasicColumn, editable: Ref<boolean>) 
 
 /**
  * 订单分配：手动分配头数(pigcnt) 与 自动分配头数(syspigcnt) 不一致时，必须填写分配说明
- * - init：加载分配数据时重置提醒状态，并记录各行原始分配说明
- * - restoreMsgIfAuto：头数改回自动分配值时，分配说明恢复为原始值（此时该列只读）
+ * - init：加载分配数据时重置提醒状态，并记录各行原始分配头数和分配说明
+ * - resolveMsg：修改头数后清空原分配说明，由用户重新填写；头数改回时恢复原说明
  * - remindOnChange：修改头数时提醒一次
  * - validate：提交前逐行检查，不通过返回 false
  */
@@ -34,20 +34,26 @@ export function useAllotMsgCheck() {
     const { createMessage } = useMessage()
     // 已提醒过的行，避免输入时每次按键都弹提示
     const remindedRows = new Set<any>()
-    // 各行加载时的分配说明
-    const originMsgs = new Map<any, any>()
+    // 各行加载时的分配头数和分配说明
+    const originRows = new Map<any, { pigcnt: number | null; msg: any }>()
 
     // 加载分配数据时重置状态（手动分配头数直接用后端返回的 pigcnt，不做改动）
     function init(rows: any[] = []) {
         remindedRows.clear()
-        originMsgs.clear()
-        rows.forEach((row) => originMsgs.set(getRowKey(row), row.msg))
+        originRows.clear()
+        rows.forEach((row) => originRows.set(getRowKey(row), { pigcnt: normCnt(row.pigcnt), msg: row.msg }))
     }
 
-    // 返回该行应有的分配说明：头数与自动分配一致时恢复原始说明，否则保持当前值
-    function restoreMsgIfAuto(row) {
-        const key = getRowKey(row)
-        return !isPigcntChanged(row) && originMsgs.has(key) ? originMsgs.get(key) : row.msg
+    // 返回修改头数后该行应有的分配说明
+    function resolveMsg(row) {
+        const origin = originRows.get(getRowKey(row))
+        if (!origin) return row.msg
+        // 与自动分配一致（该列只读）：恢复原说明
+        if (!isPigcntChanged(row)) return origin.msg
+        // 改回加载时的头数且未填写新说明：恢复原说明
+        if (normCnt(row.pigcnt) === origin.pigcnt) return hasMsg(row) ? row.msg : origin.msg
+        // 头数已修改：清空原说明，用户新填写的说明保留
+        return row.msg === origin.msg ? '' : row.msg
     }
 
     function remindOnChange(row) {
@@ -67,5 +73,5 @@ export function useAllotMsgCheck() {
         return true
     }
 
-    return { init, restoreMsgIfAuto, remindOnChange, validate, getRowKey }
+    return { init, resolveMsg, remindOnChange, validate, getRowKey }
 }

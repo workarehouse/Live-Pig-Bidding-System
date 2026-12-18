@@ -270,8 +270,8 @@ export default defineComponent({
             console.log('saveRowData', amt)
 
             let newCol = { ...record, amt, [column.dataIndex]: value }
-            // 头数改回自动分配值时，分配说明恢复原值（该列随之变为只读）
-            if (column.dataIndex == 'pigcnt') newCol.msg = allotCheck.restoreMsgIfAuto(newCol)
+            // 修改头数后清空分配说明让用户填写；改回原头数时恢复
+            if (column.dataIndex == 'pigcnt') newCol.msg = allotCheck.resolveMsg(newCol)
             // 价格计算, 避免精度缺失
             updateTableDataRecord(record.key, newCol)
             // 更新formData.dts
