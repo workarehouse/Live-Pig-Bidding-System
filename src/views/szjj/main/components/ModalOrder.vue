@@ -61,7 +61,7 @@ import { BasicTable, useTable, BasicColumn } from '/@/components/Table'
 import { Console } from 'console'
 import { mapTableTotalSummary } from '/@/utils/common/compUtils'
 import { Statistic } from 'ant-design-vue'
-import { useAllotMsgCheck } from './useAllotMsgCheck'
+import { useAllotMsgCheck, renderAllotMsgCell } from './useAllotMsgCheck'
 
 const saveflg = ref(true)
 // Emits声明
@@ -180,10 +180,12 @@ const ordTableSchema: BasicColumn[] = [
         title: '分配说明',
         width: 340,
         dataIndex: 'msg',
-        editComponentProps: { placeholder: '已自动分配, 修改需填写分配说明' },
         align: 'center',
-        edit: saveflg,
-        editable: saveflg
+        // 自动分配时只读，手动修改头数后才可编辑（不要加 edit，否则会覆盖 customRender）
+        customRender: renderAllotMsgCell(
+            { dataIndex: 'msg', align: 'center', editComponentProps: { placeholder: '已修改分配头数, 请填写分配说明' } },
+            saveflg
+        )
     },
     {
         title: '客户需求',
@@ -234,7 +236,7 @@ export default defineComponent({
             mainData.value = resp_data
             formData.value.auctid = data.record.id
             formData.value.dts = resp_data.dtlst
-            allotCheck.init()
+            allotCheck.init(resp_data.dtlst)
             saveflg.value = resp_data.state != 'Y'
 
             if (resp_data.bestBid) {
@@ -268,6 +270,8 @@ export default defineComponent({
             console.log('saveRowData', amt)
 
             let newCol = { ...record, amt, [column.dataIndex]: value }
+            // 头数改回自动分配值时，分配说明恢复原值（该列随之变为只读）
+            if (column.dataIndex == 'pigcnt') newCol.msg = allotCheck.restoreMsgIfAuto(newCol)
             // 价格计算, 避免精度缺失
             updateTableDataRecord(record.key, newCol)
             // 更新formData.dts

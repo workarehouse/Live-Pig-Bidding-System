@@ -37,7 +37,7 @@ import { Description, DescItem, useDescription } from '/@/components/Description
 import { getallotinfo, saveAllotInfo } from '../SzjjBusiMain.api'
 import { BasicTable, useTable, BasicColumn } from '/@/components/Table'
 import { Console } from 'console'
-import { useAllotMsgCheck } from '../../main/components/useAllotMsgCheck'
+import { useAllotMsgCheck, renderAllotMsgCell } from '../../main/components/useAllotMsgCheck'
 
 const saveflg = ref(true)
 // Emits声明
@@ -156,10 +156,12 @@ const ordTableSchema: BasicColumn[] = [
         title: '分配说明',
         width: 340,
         dataIndex: 'msg',
-        editComponentProps: { placeholder: '已自动分配, 修改需填写分配说明' },
         align: 'center',
-        edit: saveflg,
-        editable: saveflg
+        // 自动分配时只读，手动修改头数后才可编辑（不要加 edit，否则会覆盖 customRender）
+        customRender: renderAllotMsgCell(
+            { dataIndex: 'msg', align: 'center', editComponentProps: { placeholder: '已修改分配头数, 请填写分配说明' } },
+            saveflg
+        )
     },
     {
         title: '客户需求',
@@ -189,7 +191,7 @@ export default defineComponent({
         const ordTableData = ref([])
         const allotCheck = useAllotMsgCheck()
 
-        const [registerOrdTable] = useTable({
+        const [registerOrdTable, { updateTableDataRecord }] = useTable({
             title: '订单分配',
             columns: ordTableSchema,
             pagination: false,
@@ -208,7 +210,7 @@ export default defineComponent({
             const resp_data = await getallotinfo({ id: data.record.id }, null)
             console.log(JSON.stringify(resp_data))
             mainData.value = resp_data
-            allotCheck.init()
+            allotCheck.init(resp_data.dtlst)
             ordTableData.value = resp_data.dtlst
             formData.auctid = data.record.id
             formData.dts = resp_data.dtlst
@@ -274,7 +276,13 @@ export default defineComponent({
 
             if (column.dataIndex === 'pigcnt') {
                 const key = allotCheck.getRowKey(record)
-                allotCheck.remindOnChange(formData.dts.find((row) => allotCheck.getRowKey(row) === key))
+                const row = formData.dts.find((row) => allotCheck.getRowKey(row) === key)
+                if (row) {
+                    // 头数改回自动分配值时，分配说明恢复原值；同步到表格行，使分配说明列切换可编辑/只读
+                    row.msg = allotCheck.restoreMsgIfAuto(row)
+                    updateTableDataRecord(record.key, { pigcnt: row.pigcnt, msg: row.msg })
+                }
+                allotCheck.remindOnChange(row)
 
                 console.log('-------record----' + JSON.stringify(record))
                 const {
