@@ -136,6 +136,12 @@ const ordTableSchema: BasicColumn[] = [
         align: 'right'
     },
     {
+        title: '最低可接受头数',
+        width: 150,
+        dataIndex: 'minpigcnt',
+        align: 'center'
+    },
+    {
         title: '自动分配头数',
         width: 110,
         dataIndex: 'syspigcnt',
