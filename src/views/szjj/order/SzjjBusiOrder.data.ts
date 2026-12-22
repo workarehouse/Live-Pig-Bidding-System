@@ -73,10 +73,22 @@ export const columns: BasicColumn[] = [
         dataIndex: 'allotPigcnt'
     },
     {
+        title: '竞标底价',
+        align: 'right',
+        width: 80,
+        dataIndex: 'beginprice'
+    },
+    {
         title: '分配单价',
         align: 'right',
         width: 80,
         dataIndex: 'allotPrice'
+    },
+    {
+        title: '溢价',
+        align: 'right',
+        width: 80,
+        dataIndex: 'premprice'
     },
     {
         title: '预计金额',
